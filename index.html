@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>千帆阅读助手</title>
+<title>文档阅读</title>
 <style>
 :root{color-scheme:light;--ink:#192e30;--muted:#586a68;--line:#d9e2db;--paper:#fffefa;--accent:#146150;--soft:#e4f1e8}
 *{box-sizing:border-box}
@@ -62,7 +62,7 @@ textarea{resize:vertical;min-height:70px}
 [hidden]{display:none!important}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.intro{padding:28px 0 20px}.panel{padding:16px}}
 </style>
-<header><div class="wrap"><span class="brand">千帆 · 阅读助手</span><span id="connection">检查服务连接…</span></div></header>
+<header><div class="wrap"><span class="brand">文档阅读</span><span id="connection">检查服务连接…</span></div></header>
 <main class="wrap">
   <div class="intro"><h1>读网页，也读文档。</h1><p>添加一份资料，提问并回看答案引用的原文。</p></div>
   <div class="layout">
@@ -305,7 +305,7 @@ async function ask() {
   const questionEntry = addEntry(question, "你", true);
   try {
     const result = await api("/api/ask", {id: documentId, question, history});
-    const label = result.sample ? "样例答案" : [result.model, result.elapsed_ms + " ms",
+    const label = result.sample ? "样例答案" : [result.elapsed_ms + " ms",
       result.partial && "基于检索片段", result.request_id].filter(Boolean).join(" · ");
     addEntry(result.answer, label, false, result.citations);
     history.push({role: "user", content: question}, {role: "assistant", content: result.answer});
@@ -364,7 +364,7 @@ byId("import-form").onsubmit = event => { event.preventDefault(); importSource(f
 byId("composer").onsubmit = event => { event.preventDefault(); ask(); };
 loadLibrary();
 fetch("/api/config").then(response => response.json()).then(config => {
-  byId("connection").textContent = config.configured ? config.model : "样例可用 · 实时问答待配置";
+  byId("connection").textContent = config.configured ? "实时问答已配置" : "样例可用 · 实时问答待配置";
 }).catch(() => { byId("connection").textContent = "本地服务未连接"; });
 </script>
 </html>

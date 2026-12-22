@@ -1,51 +1,51 @@
-# 千帆阅读助手 Demo
+# 文档阅读
 
 [English](README.md) | 简体中文
 
 在本机导入网页或文档，基于内容提问，并展开答案引用的原文。后端只用 Python 标准库，无需安装第三方依赖。
 
-> 本项目是调用百度千帆 API 的个人示例，非百度官方项目。
+> 网页提取、文档解析和模型问答通过第三方云服务完成，本项目与服务提供方没有隶属关系。
 
 ## 快速开始
 
 ```bash
-git clone https://github.com/VankoJiang/qianfan-reader-demo.git
-cd qianfan-reader-demo
+git clone https://github.com/VankoJiang/document-reader.git
+cd document-reader
 python3 server.py
 ```
 
 打开 [http://127.0.0.1:8765](http://127.0.0.1:8765)，点击「体验内置样例」即可走完问答与展开原文的流程。样例使用预设答案，不需要 API Key。
 
-导入自己的资料并提问，需要先设置 API Key 再启动：
+导入自己的资料并提问，需要先设置云服务的 API Key 再启动。服务地址定义在 `server.py` 开头：
 
 ```bash
-export QIANFAN_API_KEY="你的 API Key"
+export READER_API_KEY="你的 API Key"
 python3 server.py
 ```
 
 | 配置 | 说明 |
 | --- | --- |
-| `QIANFAN_API_KEY` | 千帆 API Key，也接受 `BAIDU_API_KEY` |
-| `QIANFAN_OCR_API_KEY` | 可选，OCR 单独授权时使用 |
-| `QIANFAN_MODEL` | 可选，默认 `deepseek-v4.1-flash-1214` |
-| `QIANFAN_READER_DATA_DIR` 或 `--data-dir` | 可选，资料目录，默认 `data/` |
+| `READER_API_KEY` | 云服务 API Key |
+| `READER_OCR_API_KEY` | 可选，OCR 单独授权时使用 |
+| `READER_MODEL` | 可选，默认值见 `server.py` |
+| `READER_DATA_DIR` 或 `--data-dir` | 可选，资料目录，默认 `data/` |
 | `--port` | 可选，默认 `8765` |
 
 ## 工作方式
 
 | 输入 | 处理 |
 | --- | --- |
-| 公开网页 | [千帆 Web Fetch](https://cloud.baidu.com/doc/qianfan-api/s/3mx8os7sb) 提取正文 |
-| 本地文件或带文件后缀的公开文档直链 | [OCR 文档解析](https://cloud.baidu.com/doc/OCR/s/Klxag8wiy) 异步解析，[结果接口](https://cloud.baidu.com/doc/qianfan-api/s/Hmwbl49d8) 提取分页面文本 |
-| 已导入资料和问题 | [千帆 Chat Completions](https://cloud.baidu.com/doc/qianfan-api/s/wmwbl48n4) 问答，返回可展开的原文引用 |
+| 公开网页 | 网页提取服务获取正文 |
+| 本地文件或带文件后缀的公开文档直链 | OCR 服务异步解析，提取分页面文本 |
+| 已导入资料和问题 | 大模型问答，返回可展开的原文引用 |
 
 本地上传上限 10 MB。问答保留最近三轮，长来源按关键词挑选相关片段，因此长文摘要仅覆盖检索到的片段。
 
 ## 隐私、费用与安全
 
-- **会发送给百度的内容：** 上传的文件、导入的链接，以及提问时的问题、最近三轮对话和相关原文片段。请勿导入无权外发的资料。
+- **会发送给第三方云服务的内容：** 上传的文件、导入的链接，以及提问时的问题、最近三轮对话和相关原文片段。请勿导入无权外发的资料。
 - **保存在本机的内容：** 上传原件和解析文本存放在 `data/documents.sqlite3`，**未加密**。页面暂不支持删除单份资料；停止服务后删除资料目录会清空整个资料库。
-- **费用：** 网页抓取、文档解析和模型问答都可能计费，以百度智能云的计费说明为准。
+- **费用：** 网页抓取、文档解析和模型问答都可能计费，以服务提供方的计费说明为准。
 - **部署：** 服务没有登录和限流，仅供本机单用户使用，请勿直接暴露到公网。
 
 ## 本地资料库
