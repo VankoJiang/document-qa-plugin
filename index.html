@@ -15,6 +15,8 @@ header{background:var(--ink);color:#fff;padding:18px 0}
 .wrap{width:min(1120px,calc(100% - 36px));margin:auto}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font-weight:750;letter-spacing:.08em}
+.header-tools{display:flex;align-items:center;gap:14px}
+#language{flex-shrink:0;border:1px solid #6f8b86;border-radius:9px;background:none;color:#fff;padding:4px 11px;font-size:.84rem}
 #connection{color:#d0e7de;font-size:.84rem;text-align:right}
 .intro{padding:40px 0 26px}
 h1,h2,p{margin:0}
@@ -62,7 +64,7 @@ textarea{resize:vertical;min-height:70px}
 [hidden]{display:none!important}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.intro{padding:28px 0 20px}.panel{padding:16px}}
 </style>
-<header><div class="wrap"><span class="brand">文档问答插件</span><span id="connection">检查服务连接…</span></div></header>
+<header><div class="wrap"><span class="brand">文档问答插件</span><span class="header-tools"><span id="connection">检查服务连接…</span><button id="language" type="button"></button></span></div></header>
 <main class="wrap">
   <div class="intro"><h1>网页和文档，都能问。</h1><p>支持网页链接、PDF、Word、Excel、PowerPoint、图片和 TXT，答案附原文引用。</p></div>
   <div class="layout">
@@ -114,6 +116,91 @@ let documentId = null;
 let history = [];
 let importing = false;
 let asking = false;
+const EN = {
+  "文档问答插件": "Document Q&A Plugin",
+  "检查服务连接…": "Checking the service…",
+  "网页和文档，都能问。": "Ask your web pages and documents.",
+  "支持网页链接、PDF、Word、Excel、PowerPoint、图片和 TXT，答案附原文引用。": "Works with web links, PDF, Word, Excel, PowerPoint, images and TXT. Answers cite the source text.",
+  "资料来源": "Source",
+  "资料链接": "Source link",
+  "粘贴链接或拖入文件": "Paste a link",
+  "选择文件": "Choose file",
+  "网页、文档直链或本地文件（10 MB 以内）": "Paste a web or document link, or drop a file here (up to 10 MB)",
+  "移除": "Remove",
+  "移除所选文件": "Remove the selected file",
+  "导入资料": "Import",
+  "体验内置样例": "Try the built-in sample",
+  "放弃旧任务，重新提交解析": "Discard the old task and resubmit",
+  "重新提交可能再次计费。": "Resubmitting may be billed again.",
+  "本地资料库": "Local library",
+  "打开来源 ↗": "Open source ↗",
+  "下载原文件": "Download original",
+  "下载解析文本": "Download parsed text",
+  "基于资料提问": "Ask about the source",
+  "问答记录": "Conversation",
+  "先添加一份资料": "Add a source first",
+  "导入后可以概括要点、查找细节或继续追问。": "Then summarize it, look up details or ask follow-up questions.",
+  "你的问题": "Your question",
+  "你想了解什么？": "What would you like to know?",
+  "发送问题": "Send",
+  "请求失败": "The request failed",
+  "演示样例": "Demo sample",
+  "网页抓取": "Web page",
+  "OCR 文档解析": "OCR parsing",
+  "概括这份方案": "Summarize this plan",
+  "时间表是什么？": "What is the timeline?",
+  "有哪些验收指标？": "What are the acceptance criteria?",
+  "概括这份资料": "Summarize this source",
+  "列出文档中的关键数字": "List the key figures in the document",
+  "内置样例已就绪 · 答案为预设演示": "The built-in sample is ready · Answers are preset",
+  "资料已就绪，已保存到本地资料库": "The source is ready and saved to the local library",
+  "读取本地资料库失败。": "The local library could not be loaded.",
+  "无法打开这份资料。": "This source could not be opened.",
+  "还没有已保存的资料": "No saved sources yet",
+  "请选择非空且不超过 10 MB 的文件。": "Choose a file that is not empty and is no larger than 10 MB.",
+  "无法读取文件。": "The file could not be read.",
+  "请粘贴资料链接或选择文件。": "Paste a link or choose a file.",
+  "请输入有效的 HTTP 或 HTTPS 链接。": "Enter a valid HTTP or HTTPS link.",
+  "正在导入资料…": "Importing the source…",
+  "正在解析": "Parsing",
+  "等待文档解析": "Waiting for document parsing",
+  "你": "You",
+  "正在根据资料回答…": "Answering from the source…",
+  "样例答案": "Sample answer",
+  "基于检索片段": "Based on retrieved passages",
+  "请一次导入一份资料。": "Import one source at a time.",
+  "实时问答已配置": "Live Q&A is configured",
+  "样例可用 · 实时问答待配置": "Sample available · Live Q&A not configured",
+  "本地服务未连接": "The local service is not connected",
+};
+let language = localStorage.getItem("language") || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+let currentSource = null;
+let connectionText = "检查服务连接…";
+const t = text => language === "en" ? EN[text] ?? text : text;
+const staticText = [];
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+  const node = walker.currentNode;
+  const text = node.textContent.trim();
+  if (EN[text]) staticText.push([value => { node.textContent = value; }, text]);
+}
+for (const name of ["placeholder", "aria-label"]) {
+  for (const element of document.querySelectorAll("[" + name + "]")) {
+    staticText.push([value => element.setAttribute(name, value), element.getAttribute(name)]);
+  }
+}
+function applyLanguage() {
+  document.documentElement.lang = language === "en" ? "en" : "zh-CN";
+  document.title = t("文档问答插件");
+  for (const [set, text] of staticText) set(t(text));
+  byId("connection").textContent = t(connectionText);
+  byId("language").textContent = language === "en" ? "中文" : "English";
+  byId("language").lang = language === "en" ? "zh-CN" : "en";
+}
+function setConnection(text) {
+  connectionText = text;
+  byId("connection").textContent = t(text);
+}
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function feedback(id, message, error = false) {
@@ -123,7 +210,7 @@ function feedback(id, message, error = false) {
 }
 function updateControls() {
   const busy = importing || asking;
-  for (const id of ["choose-file", "clear-file", "import-button", "restart", "sample", "url", "file"]) byId(id).disabled = busy;
+  for (const id of ["language", "choose-file", "clear-file", "import-button", "restart", "sample", "url", "file"]) byId(id).disabled = busy;
   byId("question").disabled = byId("ask").disabled = !documentId || busy;
   for (const button of byId("suggestions").children) button.disabled = busy;
   for (const button of byId("saved-documents").children) button.disabled = busy;
@@ -139,16 +226,18 @@ function selectFile(file) {
 }
 async function api(path, body) {
   const response = await fetch(path, {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+    method: "POST", headers: {"Content-Type": "application/json", "Accept-Language": language}, body: JSON.stringify(body),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "请求失败");
+  if (!response.ok) throw new Error(data.error || t("请求失败"));
   return data;
 }
 function addExcerpt(target, part) {
   const details = document.createElement("details");
   const label = document.createElement("summary");
-  label.textContent = "原文 [" + part.id + "]" + (part.page ? " · 第 " + part.page + " 页" : "");
+  label.textContent = language === "en" ?
+    "Source [" + part.id + "]" + (part.page ? " · page " + part.page : "") :
+    "原文 [" + part.id + "]" + (part.page ? " · 第 " + part.page + " 页" : "");
   const text = document.createElement("div");
   text.className = "excerpt";
   text.textContent = part.text;
@@ -157,10 +246,21 @@ function addExcerpt(target, part) {
 }
 function showSource(result) {
   documentId = result.id;
+  currentSource = result;
   history = [];
+  byId("conversation").replaceChildren();
+  byId("question").value = "";
+  feedback("ask-status", "");
+  renderSource();
+  feedback("status", t(result.sample ? "内置样例已就绪 · 答案为预设演示" : "资料已就绪，已保存到本地资料库"));
+}
+function renderSource() {
+  const result = currentSource;
   byId("title").textContent = result.title;
-  byId("source-meta").textContent = [result.source, result.count + " 个片段",
-    result.task && "任务 " + result.task, result.trace && "请求 " + result.trace].filter(Boolean).join(" · ");
+  byId("source-meta").textContent = [t(result.source),
+    language === "en" ? result.count + (result.count === 1 ? " passage" : " passages") : result.count + " 个片段",
+    result.task && (language === "en" ? "task " : "任务 ") + result.task,
+    result.trace && (language === "en" ? "request " : "请求 ") + result.trace].filter(Boolean).join(" · ");
   const link = byId("source-link");
   link.hidden = !result.url;
   if (result.url) link.href = result.url;
@@ -176,14 +276,11 @@ function showSource(result) {
   byId("preview").replaceChildren();
   for (const part of result.chunks) addExcerpt(byId("preview"), part);
   byId("source-info").hidden = false;
-  byId("conversation").replaceChildren();
-  byId("question").value = "";
-  feedback("ask-status", "");
   const suggestions = byId("suggestions");
   suggestions.replaceChildren();
   const prompts = result.sample ? ["概括这份方案", "时间表是什么？", "有哪些验收指标？"] :
     ["概括这份资料", "列出文档中的关键数字"];
-  for (const prompt of prompts) {
+  for (const prompt of prompts.map(t)) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "secondary";
@@ -192,12 +289,11 @@ function showSource(result) {
     suggestions.append(button);
   }
   suggestions.hidden = false;
-  feedback("status", result.sample ? "内置样例已就绪 · 答案为预设演示" : "资料已就绪，已保存到本地资料库");
 }
 async function loadLibrary() {
   try {
     const response = await fetch("/api/documents");
-    if (!response.ok) throw new Error("读取本地资料库失败。");
+    if (!response.ok) throw new Error(t("读取本地资料库失败。"));
     const documents = await response.json();
     const root = byId("saved-documents");
     root.replaceChildren();
@@ -212,7 +308,7 @@ async function loadLibrary() {
         updateControls();
         try {
           const response = await fetch("/api/documents/" + documentInfo.id);
-          if (!response.ok) throw new Error("无法打开这份资料。");
+          if (!response.ok) throw new Error(t("无法打开这份资料。"));
           showSource(await response.json());
         } catch (error) {
           feedback("library-status", error.message, true);
@@ -224,7 +320,7 @@ async function loadLibrary() {
       root.append(button);
     }
     updateControls();
-    feedback("library-status", documents.length ? "" : "还没有已保存的资料");
+    feedback("library-status", documents.length ? "" : t("还没有已保存的资料"));
   } catch (error) {
     feedback("library-status", error.message, true);
   }
@@ -236,37 +332,37 @@ async function importSource(sample, restart = false) {
   byId("restart-box").hidden = true;
   updateControls();
   try {
-    let body = {mode: "sample"};
+    let body = {mode: "sample", lang: language};
     if (!sample && selectedFile) {
       const file = selectedFile;
-      if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("请选择非空且不超过 10 MB 的文件。");
+      if (!file.size || file.size > 10 * 1024 * 1024) throw new Error(t("请选择非空且不超过 10 MB 的文件。"));
       const encoded = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result.split(",")[1]);
-        reader.onerror = () => reject(new Error("无法读取文件。"));
+        reader.onerror = () => reject(new Error(t("无法读取文件。")));
         reader.readAsDataURL(file);
       });
       body = {mode: "file", name: file.name, data: encoded};
     } else if (!sample) {
       const url = byId("url").value.trim();
-      if (!url) throw new Error("请粘贴资料链接或选择文件。");
+      if (!url) throw new Error(t("请粘贴资料链接或选择文件。"));
       if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
-        throw new Error("请输入有效的 HTTP 或 HTTPS 链接。");
+        throw new Error(t("请输入有效的 HTTP 或 HTTPS 链接。"));
       }
       body = {mode: "url", url};
     }
-    feedback("status", "正在导入资料…");
+    feedback("status", t("正在导入资料…"));
     let result = await api("/api/import", {...body, restart});
     if (result.pending) {
       taskStarted = true;
       const task = {task: result.task, title: result.title};
       const deadline = Date.now() + 180000;
       while (result.pending && Date.now() < deadline) {
-        feedback("status", (result.status === "running" ? "正在解析" : "等待文档解析") + " · " + task.task);
+        feedback("status", t(result.status === "running" ? "正在解析" : "等待文档解析") + " · " + task.task);
         await delay(2500);
         result = await api("/api/ocr", task);
       }
-      if (result.pending) throw new Error("解析等待超时，任务 ID " + task.task);
+      if (result.pending) throw new Error((language === "en" ? "Parsing timed out, task ID " : "解析等待超时，任务 ID ") + task.task);
     }
     showSource(result);
     if (!result.sample) {
@@ -301,12 +397,12 @@ async function ask() {
   if (!documentId || !question || asking || importing) return;
   asking = true;
   updateControls();
-  feedback("ask-status", "正在根据资料回答…");
-  const questionEntry = addEntry(question, "你", true);
+  feedback("ask-status", t("正在根据资料回答…"));
+  const questionEntry = addEntry(question, t("你"), true);
   try {
     const result = await api("/api/ask", {id: documentId, question, history});
-    const label = result.sample ? "样例答案" : [result.elapsed_ms + " ms",
-      result.partial && "基于检索片段", result.request_id].filter(Boolean).join(" · ");
+    const label = result.sample ? t("样例答案") : [result.elapsed_ms + " ms",
+      result.partial && t("基于检索片段"), result.request_id].filter(Boolean).join(" · ");
     addEntry(result.answer, label, false, result.citations);
     history.push({role: "user", content: question}, {role: "assistant", content: result.answer});
     history = history.slice(-6);
@@ -347,7 +443,7 @@ sourceInput.ondrop = event => {
   if (importing || asking) return;
   const files = event.dataTransfer.files;
   if (files.length > 1) {
-    feedback("status", "请一次导入一份资料。", true);
+    feedback("status", t("请一次导入一份资料。"), true);
   } else if (files.length === 1) {
     selectFile(files[0]);
   } else {
@@ -362,9 +458,24 @@ byId("sample").onclick = () => importSource(true);
 byId("restart").onclick = () => importSource(false, true);
 byId("import-form").onsubmit = event => { event.preventDefault(); importSource(false); };
 byId("composer").onsubmit = event => { event.preventDefault(); ask(); };
+byId("language").onclick = () => {
+  if (importing || asking) return;
+  language = language === "en" ? "zh" : "en";
+  localStorage.setItem("language", language);
+  applyLanguage();
+  for (const id of ["status", "ask-status", "library-status"]) feedback(id, "");
+  if (currentSource?.sample) {
+    importSource(true);
+  } else if (currentSource) {
+    renderSource();
+    updateControls();
+  }
+  loadLibrary();
+};
+applyLanguage();
 loadLibrary();
 fetch("/api/config").then(response => response.json()).then(config => {
-  byId("connection").textContent = config.configured ? "实时问答已配置" : "样例可用 · 实时问答待配置";
-}).catch(() => { byId("connection").textContent = "本地服务未连接"; });
+  setConnection(config.configured ? "实时问答已配置" : "样例可用 · 实时问答待配置");
+}).catch(() => setConnection("本地服务未连接"));
 </script>
 </html>

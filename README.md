@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 Import web pages or documents, ask questions about them, and expand the source passages cited in each answer. It runs on its own as a local web app. The backend uses only the Python standard library, so there are no third-party dependencies to install.
 
-> Web extraction, document parsing and model answers are handled by third-party cloud services. This project is not affiliated with the service provider. The app interface and the built-in sample are in Chinese.
+> Web extraction, document parsing and model answers are handled by third-party cloud services. This project is not affiliated with the service provider.
 
 ## Supported sources
 
@@ -25,7 +25,9 @@ cd document-qa-plugin
 python3 server.py
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and click 「体验内置样例」 (Try the built-in sample) to walk through asking a question and expanding the sources. The sample uses preset answers and needs no API key.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and click **Try the built-in sample** to walk through asking a question and expanding the sources. The sample uses preset answers and needs no API key.
+
+The interface and the built-in sample are available in English and Chinese. The page follows your browser language at first, and you can switch with the button in the top right corner.
 
 To import your own material and ask questions about it, set an API key for the cloud service before starting the server. The service addresses are defined at the top of `server.py`:
 
@@ -61,11 +63,11 @@ Local uploads are limited to 10 MB. Each question includes up to the last three 
 
 ## Local library
 
-- Open 「本地资料库」 (Local library) to return to parsed material, or to download uploaded originals and the parsed JSON with page numbers.
+- Open **Local library** to return to parsed material, or to download uploaded originals and the parsed JSON with page numbers.
 - Importing a link saves the link and the parsed result. The original file stays at its source.
 - Uploads with the same extension are deduplicated by SHA-256 of their content. Links reuse the snapshot saved for the exact same address. If the source changes, import it from a new link or upload the new version.
 - OCR task IDs are saved with each upload. If you close the page or restart the server after submitting, import the same file or link again to resume the original task.
-- If an old task keeps failing or has expired, click 「放弃旧任务，重新提交解析」 (Discard the old task and resubmit) to create a new one. This may be billed again.
+- If an old task keeps failing or has expired, click **Discard the old task and resubmit** to create a new one. This may be billed again.
 - Conversations are held only by the current page and are lost on refresh.
 
 ## License
