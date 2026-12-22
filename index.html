@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>千帆阅读助手</title>
+<style>
+:root{color-scheme:light;--ink:#192e30;--muted:#586a68;--line:#d9e2db;--paper:#fffefa;--accent:#146150;--soft:#e4f1e8}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f2f4ed;font:15px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #338d78;outline-offset:3px}
+header{background:var(--ink);color:#fff;padding:18px 0}
+.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:750;letter-spacing:.08em}
+#connection{color:#d0e7de;font-size:.84rem;text-align:right}
+.intro{padding:40px 0 26px}
+h1,h2,p{margin:0}
+h1{font:700 clamp(2.05rem,5vw,3.6rem)/1.18 Georgia,"Songti SC",serif;letter-spacing:-.025em}
+.intro p,.muted{color:var(--muted)}
+.intro p{margin-top:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:20px;padding-bottom:36px}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #1e3e3010;padding:22px}
+h2{font-size:1.1rem}
+input:not([type=file]),textarea{width:100%;border:1px solid #bdccc4;border-radius:9px;padding:10px 12px;background:white;color:var(--ink)}
+#source-input{margin-top:14px;padding:11px;border:1px dashed #bdccc4;border-radius:12px;background:#f6f8f3}
+#source-input.dragging{border-color:var(--accent);background:var(--soft)}
+.source-field{display:flex;gap:8px;align-items:center}
+.source-field input{min-width:0}
+.source-field button{flex-shrink:0}
+#source-hint,#selected-file{margin-top:7px;font-size:.85rem;color:var(--muted)}
+#selected-file{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+#clear-file{border:0;background:none;color:var(--accent);text-decoration:underline}
+.primary,.secondary{border:1px solid transparent;border-radius:9px;padding:8px 14px;font-weight:650}
+.primary{background:var(--accent);color:#fff}
+.secondary{background:var(--paper);color:var(--accent);border-color:#bbd1c7}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#source-info{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;overflow-wrap:anywhere}
+#source-info a{color:var(--accent)}
+#library{margin-top:18px}
+#saved-documents{display:grid;gap:7px;margin-top:8px}
+.saved-document{text-align:left;overflow-wrap:anywhere}
+#preview{margin-top:12px}
+details{border-top:1px solid var(--line);padding:9px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:650}
+.excerpt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.89rem;max-height:260px;overflow:auto}
+#conversation{min-height:265px;max-height:560px;overflow:auto;margin:16px 0}
+.empty{height:260px;display:grid;place-content:center;text-align:center;color:var(--muted);background:#f6f8f3;border-radius:12px;padding:20px}
+.empty strong{color:var(--ink);font-size:1.15rem}
+.entry{padding:13px 14px;margin:0 0 12px;background:#f3f6f1;border-radius:11px;overflow-wrap:anywhere}
+.entry.user{background:var(--soft);margin-left:10%}
+.entry p{white-space:pre-wrap}
+.entry .meta{font-size:.8rem;color:var(--muted);margin-bottom:5px}
+#composer .actions{justify-content:flex-end}
+textarea{resize:vertical;min-height:70px}
+.feedback{min-height:1.65em;margin-top:9px;font-size:.88rem;color:var(--muted)}
+.feedback.error{color:#a53936}
+#suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+#suggestions button{font-size:.85rem;padding:5px 9px}
+[hidden]{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.intro{padding:28px 0 20px}.panel{padding:16px}}
+</style>
+<header><div class="wrap"><span class="brand">千帆 · 阅读助手</span><span id="connection">检查服务连接…</span></div></header>
+<main class="wrap">
+  <div class="intro"><h1>读网页，也读文档。</h1><p>添加一份资料，提问并回看答案引用的原文。</p></div>
+  <div class="layout">
+    <section class="panel" aria-labelledby="source-heading">
+      <h2 id="source-heading">资料来源</h2>
+      <form id="import-form">
+        <div id="source-input">
+          <div class="source-field">
+            <input id="url" type="text" inputmode="url" aria-label="资料链接" aria-describedby="source-hint" placeholder="粘贴链接或拖入文件" maxlength="2048">
+            <button class="secondary" id="choose-file" type="button">选择文件</button>
+            <input type="file" id="file" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.txt,.xlsx,.pptx" hidden>
+          </div>
+          <div id="source-hint">网页、文档直链或本地文件（10 MB 以内）</div>
+          <div id="selected-file" hidden><span id="file-name" aria-live="polite"></span><button id="clear-file" type="button" aria-label="移除所选文件">移除</button></div>
+        </div>
+        <div class="actions"><button class="primary" id="import-button">导入资料</button><button class="secondary" id="sample" type="button">体验内置样例</button></div>
+      </form>
+      <div class="feedback" id="status" role="status"></div>
+      <div id="restart-box" hidden><button class="secondary" id="restart" type="button">放弃旧任务，重新提交解析</button><div class="muted">重新提交可能再次计费。</div></div>
+      <details id="library">
+        <summary>本地资料库</summary>
+        <div id="saved-documents"></div>
+        <div class="feedback" id="library-status" role="status"></div>
+      </details>
+      <div id="source-info" hidden><strong id="title"></strong><div class="muted" id="source-meta"></div>
+        <div class="actions">
+          <a id="source-link" target="_blank" rel="noopener noreferrer" hidden>打开来源 ↗</a>
+          <a id="original-link" hidden>下载原文件</a>
+          <a id="parsed-link" hidden>下载解析文本</a>
+        </div><div id="preview"></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="chat-heading">
+      <h2 id="chat-heading">基于资料提问</h2>
+      <div id="conversation" role="log" aria-label="问答记录"><div class="empty"><strong>先添加一份资料</strong><span>导入后可以概括要点、查找细节或继续追问。</span></div></div>
+      <div id="suggestions" hidden></div>
+      <form id="composer">
+        <textarea id="question" aria-label="你的问题" maxlength="2000" placeholder="你想了解什么？" disabled></textarea>
+        <div class="actions"><button id="ask" class="primary" disabled>发送问题</button></div>
+        <div class="feedback" id="ask-status" role="status"></div>
+      </form>
+    </section>
+  </div>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+let selectedFile = null;
+let documentId = null;
+let history = [];
+let importing = false;
+let asking = false;
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function feedback(id, message, error = false) {
+  const target = byId(id);
+  target.textContent = message;
+  target.classList.toggle("error", error);
+}
+function updateControls() {
+  const busy = importing || asking;
+  for (const id of ["choose-file", "clear-file", "import-button", "restart", "sample", "url", "file"]) byId(id).disabled = busy;
+  byId("question").disabled = byId("ask").disabled = !documentId || busy;
+  for (const button of byId("suggestions").children) button.disabled = busy;
+  for (const button of byId("saved-documents").children) button.disabled = busy;
+}
+function selectFile(file) {
+  selectedFile = file;
+  byId("restart-box").hidden = true;
+  byId("file").value = "";
+  byId("selected-file").hidden = !file;
+  byId("file-name").textContent = file?.name || "";
+  if (file) byId("url").value = "";
+  feedback("status", "");
+}
+async function api(path, body) {
+  const response = await fetch(path, {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "请求失败");
+  return data;
+}
+function addExcerpt(target, part) {
+  const details = document.createElement("details");
+  const label = document.createElement("summary");
+  label.textContent = "原文 [" + part.id + "]" + (part.page ? " · 第 " + part.page + " 页" : "");
+  const text = document.createElement("div");
+  text.className = "excerpt";
+  text.textContent = part.text;
+  details.append(label, text);
+  target.append(details);
+}
+function showSource(result) {
+  documentId = result.id;
+  history = [];
+  byId("title").textContent = result.title;
+  byId("source-meta").textContent = [result.source, result.count + " 个片段",
+    result.task && "任务 " + result.task, result.trace && "请求 " + result.trace].filter(Boolean).join(" · ");
+  const link = byId("source-link");
+  link.hidden = !result.url;
+  if (result.url) link.href = result.url;
+  else link.removeAttribute("href");
+  const original = byId("original-link");
+  original.hidden = !result.has_original;
+  if (result.has_original) original.href = "/api/documents/" + result.id + "/original";
+  else original.removeAttribute("href");
+  const parsed = byId("parsed-link");
+  parsed.hidden = !result.stored_at;
+  if (result.stored_at) parsed.href = "/api/documents/" + result.id + "/parsed";
+  else parsed.removeAttribute("href");
+  byId("preview").replaceChildren();
+  for (const part of result.chunks) addExcerpt(byId("preview"), part);
+  byId("source-info").hidden = false;
+  byId("conversation").replaceChildren();
+  byId("question").value = "";
+  feedback("ask-status", "");
+  const suggestions = byId("suggestions");
+  suggestions.replaceChildren();
+  const prompts = result.sample ? ["概括这份方案", "时间表是什么？", "有哪些验收指标？"] :
+    ["概括这份资料", "列出文档中的关键数字"];
+  for (const prompt of prompts) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.textContent = prompt;
+    button.onclick = () => { byId("question").value = prompt; ask(); };
+    suggestions.append(button);
+  }
+  suggestions.hidden = false;
+  feedback("status", result.sample ? "内置样例已就绪 · 答案为预设演示" : "资料已就绪，已保存到本地资料库");
+}
+async function loadLibrary() {
+  try {
+    const response = await fetch("/api/documents");
+    if (!response.ok) throw new Error("读取本地资料库失败。");
+    const documents = await response.json();
+    const root = byId("saved-documents");
+    root.replaceChildren();
+    for (const documentInfo of documents) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary saved-document";
+      button.textContent = documentInfo.title;
+      button.onclick = async () => {
+        if (importing || asking) return;
+        importing = true;
+        updateControls();
+        try {
+          const response = await fetch("/api/documents/" + documentInfo.id);
+          if (!response.ok) throw new Error("无法打开这份资料。");
+          showSource(await response.json());
+        } catch (error) {
+          feedback("library-status", error.message, true);
+        } finally {
+          importing = false;
+          updateControls();
+        }
+      };
+      root.append(button);
+    }
+    updateControls();
+    feedback("library-status", documents.length ? "" : "还没有已保存的资料");
+  } catch (error) {
+    feedback("library-status", error.message, true);
+  }
+}
+async function importSource(sample, restart = false) {
+  if (importing || asking) return;
+  importing = true;
+  let taskStarted = false;
+  byId("restart-box").hidden = true;
+  updateControls();
+  try {
+    let body = {mode: "sample"};
+    if (!sample && selectedFile) {
+      const file = selectedFile;
+      if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("请选择非空且不超过 10 MB 的文件。");
+      const encoded = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = () => reject(new Error("无法读取文件。"));
+        reader.readAsDataURL(file);
+      });
+      body = {mode: "file", name: file.name, data: encoded};
+    } else if (!sample) {
+      const url = byId("url").value.trim();
+      if (!url) throw new Error("请粘贴资料链接或选择文件。");
+      if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
+        throw new Error("请输入有效的 HTTP 或 HTTPS 链接。");
+      }
+      body = {mode: "url", url};
+    }
+    feedback("status", "正在导入资料…");
+    let result = await api("/api/import", {...body, restart});
+    if (result.pending) {
+      taskStarted = true;
+      const task = {task: result.task, title: result.title};
+      const deadline = Date.now() + 180000;
+      while (result.pending && Date.now() < deadline) {
+        feedback("status", (result.status === "running" ? "正在解析" : "等待文档解析") + " · " + task.task);
+        await delay(2500);
+        result = await api("/api/ocr", task);
+      }
+      if (result.pending) throw new Error("解析等待超时，任务 ID " + task.task);
+    }
+    showSource(result);
+    if (!result.sample) {
+      byId("library").open = true;
+      await loadLibrary();
+    }
+  } catch (error) {
+    feedback("status", error.message, true);
+    byId("restart-box").hidden = !taskStarted;
+  } finally {
+    importing = false;
+    updateControls();
+  }
+}
+function addEntry(text, label, user = false, refs = []) {
+  const block = document.createElement("article");
+  block.className = user ? "entry user" : "entry";
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = label;
+  const body = document.createElement("p");
+  body.textContent = text;
+  block.append(meta, body);
+  for (const part of refs) addExcerpt(block, part);
+  const log = byId("conversation");
+  log.append(block);
+  log.scrollTop = log.scrollHeight;
+  return block;
+}
+async function ask() {
+  const question = byId("question").value.trim();
+  if (!documentId || !question || asking || importing) return;
+  asking = true;
+  updateControls();
+  feedback("ask-status", "正在根据资料回答…");
+  const questionEntry = addEntry(question, "你", true);
+  try {
+    const result = await api("/api/ask", {id: documentId, question, history});
+    const label = result.sample ? "样例答案" : [result.model, result.elapsed_ms + " ms",
+      result.partial && "基于检索片段", result.request_id].filter(Boolean).join(" · ");
+    addEntry(result.answer, label, false, result.citations);
+    history.push({role: "user", content: question}, {role: "assistant", content: result.answer});
+    history = history.slice(-6);
+    byId("question").value = "";
+    feedback("ask-status", "");
+  } catch (error) {
+    questionEntry.remove();
+    feedback("ask-status", error.message, true);
+  } finally {
+    asking = false;
+    updateControls();
+  }
+}
+byId("choose-file").onclick = () => byId("file").click();
+byId("file").onchange = event => {
+  if (event.target.files.length) selectFile(event.target.files[0]);
+};
+byId("clear-file").onclick = () => { selectFile(null); byId("url").focus(); };
+byId("url").oninput = () => selectFile(null);
+byId("url").onpaste = event => {
+  const file = event.clipboardData?.files[0];
+  if (file) {
+    event.preventDefault();
+    selectFile(file);
+  }
+};
+const sourceInput = byId("source-input");
+sourceInput.ondragover = event => {
+  event.preventDefault();
+  if (!importing && !asking) sourceInput.classList.add("dragging");
+};
+sourceInput.ondragleave = event => {
+  if (!sourceInput.contains(event.relatedTarget)) sourceInput.classList.remove("dragging");
+};
+sourceInput.ondrop = event => {
+  event.preventDefault();
+  sourceInput.classList.remove("dragging");
+  if (importing || asking) return;
+  const files = event.dataTransfer.files;
+  if (files.length > 1) {
+    feedback("status", "请一次导入一份资料。", true);
+  } else if (files.length === 1) {
+    selectFile(files[0]);
+  } else {
+    const url = event.dataTransfer.getData("text/uri-list") || event.dataTransfer.getData("text/plain");
+    if (url) {
+      selectFile(null);
+      byId("url").value = url.trim();
+    }
+  }
+};
+byId("sample").onclick = () => importSource(true);
+byId("restart").onclick = () => importSource(false, true);
+byId("import-form").onsubmit = event => { event.preventDefault(); importSource(false); };
+byId("composer").onsubmit = event => { event.preventDefault(); ask(); };
+loadLibrary();
+fetch("/api/config").then(response => response.json()).then(config => {
+  byId("connection").textContent = config.configured ? config.model : "样例可用 · 实时问答待配置";
+}).catch(() => { byId("connection").textContent = "本地服务未连接"; });
+</script>
+</html>
