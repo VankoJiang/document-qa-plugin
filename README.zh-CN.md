@@ -1,16 +1,27 @@
-# 文档阅读
+# 文档问答插件
 
 [English](README.md) | 简体中文
 
-在本机导入网页或文档，基于内容提问，并展开答案引用的原文。后端只用 Python 标准库，无需安装第三方依赖。
+导入网页或文档，基于内容提问，并展开答案引用的原文。它以本地网页应用的形式独立运行，后端只用 Python 标准库，无需安装第三方依赖。
 
 > 网页提取、文档解析和模型问答通过第三方云服务完成，本项目与服务提供方没有隶属关系。
+
+## 支持的资料
+
+| 类型 | 格式 |
+| --- | --- |
+| 网页 | 公开的 HTTP / HTTPS 链接 |
+| 文档 | PDF、DOC、DOCX、TXT |
+| 表格与演示 | XLSX、PPTX |
+| 图片 | PNG、JPG、JPEG |
+
+文档、表格、演示和图片可以本地上传，也可以使用带文件后缀的公开直链。
 
 ## 快速开始
 
 ```bash
-git clone https://github.com/VankoJiang/document-reader.git
-cd document-reader
+git clone https://github.com/VankoJiang/document-qa-plugin.git
+cd document-qa-plugin
 python3 server.py
 ```
 

@@ -1,16 +1,27 @@
-# Document Reader
+# Document Q&A Plugin
 
 English | [简体中文](README.zh-CN.md)
 
-Import web pages or documents on your own machine, ask questions about them, and expand the source passages cited in each answer. The backend uses only the Python standard library, so there are no third-party dependencies to install.
+Import web pages or documents, ask questions about them, and expand the source passages cited in each answer. It runs on its own as a local web app. The backend uses only the Python standard library, so there are no third-party dependencies to install.
 
 > Web extraction, document parsing and model answers are handled by third-party cloud services. This project is not affiliated with the service provider. The app interface and the built-in sample are in Chinese.
+
+## Supported sources
+
+| Type | Formats |
+| --- | --- |
+| Web pages | Public HTTP / HTTPS links |
+| Documents | PDF, DOC, DOCX, TXT |
+| Spreadsheets and slides | XLSX, PPTX |
+| Images | PNG, JPG, JPEG |
+
+Documents, spreadsheets, slides and images can be uploaded from your computer or imported from a public link ending in the file extension.
 
 ## Quick start
 
 ```bash
-git clone https://github.com/VankoJiang/document-reader.git
-cd document-reader
+git clone https://github.com/VankoJiang/document-qa-plugin.git
+cd document-qa-plugin
 python3 server.py
 ```
 
