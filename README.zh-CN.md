@@ -6,6 +6,10 @@
 
 > 网页提取、文档解析和模型问答通过第三方云服务完成，本项目与服务提供方没有隶属关系。
 
+![内置样例：左侧是资料，右侧是答案和展开的引用原文](docs/screenshot-zh.png)
+
+*图为内置样例，无需 API Key 即可体验。*
+
 ## 支持的资料
 
 | 类型 | 格式 |
@@ -53,6 +57,24 @@ python3 server.py
 | 已导入资料和问题 | 大模型问答，返回可展开的原文引用 |
 
 本地上传上限 10 MB。问答保留最近三轮，长来源按关键词挑选相关片段，因此长文摘要仅覆盖检索到的片段。
+
+## 供 agent 调用
+
+项目自带一个 skill：[`skills/document-qa`](skills/document-qa/SKILL.md)。agent 可以用它通过本地服务导入资料、提问，并拿到带引用的答案。在 Claude Code 中使用时，把它复制到 skills 目录：
+
+```bash
+mkdir -p ~/.claude/skills
+cp -R skills/document-qa ~/.claude/skills/
+```
+
+保持 `python3 server.py` 运行，然后对 agent 说“用 document-qa 总结这份 PDF”即可。其他 agent 可以直接读取 `SKILL.md`。也可以自己运行脚本：
+
+```bash
+python3 skills/document-qa/scripts/docqa.py import "https://example.com/article"
+python3 skills/document-qa/scripts/docqa.py ask "资料 ID" "有哪些要点？"
+```
+
+脚本默认连接 `http://127.0.0.1:8765`，使用其他端口时请设置 `DOCQA_URL`。
 
 ## 隐私、费用与安全
 

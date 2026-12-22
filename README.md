@@ -6,6 +6,10 @@ Import web pages or documents, ask questions about them, and expand the source p
 
 > Web extraction, document parsing and model answers are handled by third-party cloud services. This project is not affiliated with the service provider.
 
+![The built-in sample: a source on the left, and an answer with its cited passage expanded on the right](docs/screenshot-en.png)
+
+*The built-in sample, which works without an API key.*
+
 ## Supported sources
 
 | Type | Formats |
@@ -53,6 +57,24 @@ python3 server.py
 | Imported material plus a question | A language model answers with expandable source citations |
 
 Local uploads are limited to 10 MB. Each question includes up to the last three rounds of conversation. For long sources, relevant passages are selected by keyword, so a summary of a long document covers only the passages retrieved.
+
+## Use it from an agent
+
+The project includes a skill, [`skills/document-qa`](skills/document-qa/SKILL.md), that lets an agent import sources, ask questions and get cited answers through the local service. For Claude Code, copy it into your skills directory:
+
+```bash
+mkdir -p ~/.claude/skills
+cp -R skills/document-qa ~/.claude/skills/
+```
+
+Keep `python3 server.py` running, then ask the agent something like "Use document-qa to summarize this PDF". For other agents, point them to `SKILL.md`. You can also run the script yourself:
+
+```bash
+python3 skills/document-qa/scripts/docqa.py import "https://example.com/article"
+python3 skills/document-qa/scripts/docqa.py ask "SOURCE_ID" "What are the key points?"
+```
+
+The script connects to `http://127.0.0.1:8765` by default. Set `DOCQA_URL` if you use another port.
 
 ## Privacy, cost and security
 
