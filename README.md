@@ -4,7 +4,9 @@ English | [简体中文](README.zh-CN.md)
 
 Import web pages or documents, ask questions about them, and expand the source passages cited in each answer. It runs on its own as a local web app. The backend uses only the Python standard library, so there are no third-party dependencies to install.
 
-> Web extraction, document parsing and model answers are handled by third-party cloud services. This project is not affiliated with the service provider.
+> **The code is open source, but it relies on paid cloud services.** Web extraction, document parsing and model answers are handled by third-party cloud services, so importing your own material needs your own API key, and usage may be charged. It cannot run fully offline. This project is not affiliated with the service provider.
+>
+> Building an API for a phone assistant? See the separate project [Document Q&A API](https://github.com/VankoJiang/document-qa-api). It uses a different cloud service, and neither project depends on the other's code.
 
 ![The built-in sample: a source on the left, and an answer with its cited passage expanded on the right](docs/screenshot-en.png)
 
